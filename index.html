@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Mercado LV</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14201d;--mut:#65736f;--pri:#0f766e;--pri2:#d9f2ee;--up:#c2410c;--down:#15803d;--eq:#64748b;--line:#e3e8e6;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px;font-size:15px}
+header{background:var(--pri);color:#fff;padding:16px 16px 14px;position:sticky;top:0;z-index:5}
+header h1{font-size:19px;font-weight:700}
+header p{font-size:12.5px;opacity:.85;margin-top:2px}
+main{padding:14px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:15px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:10px;padding:11px 14px;font-size:14.5px;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+button.sec{background:var(--pri2);color:var(--pri)}
+button.ghost{background:transparent;color:var(--mut);padding:6px 8px;font-weight:500}
+button.full{width:100%;margin-top:10px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi b{display:block;font-size:19px;margin-top:2px}
+.kpi span{font-size:12px;color:var(--mut)}
+.alert{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:var(--r);padding:12px;margin-bottom:12px;font-size:14px}
+.alert.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.bar{margin:7px 0}
+.bar .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.bar .t{height:9px;background:var(--pri2);border-radius:6px;overflow:hidden}
+.bar .f{height:100%;background:var(--pri);border-radius:6px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:8px}
+.item:last-child{border-bottom:0}
+.item small{color:var(--mut);display:block;font-size:12px}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:20px;white-space:nowrap;font-weight:600}
+.up{background:#ffedd5;color:var(--up)}.down{background:#dcfce7;color:var(--down)}.eq{background:#f1f5f9;color:var(--eq)}
+.total{font-size:22px;font-weight:700;text-align:right}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:9px 2px 10px;font-size:11px;font-weight:600}
+nav button i{display:block;font-style:normal;font-size:20px;margin-bottom:2px}
+nav button.on{color:var(--pri)}
+.hide{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{padding:6px 11px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.muted{color:var(--mut);font-size:13px}
+.ok{color:var(--down)}.no{color:var(--up)}
+.x{color:#b91c1c;background:none;padding:4px 8px;font-size:16px}
+</style>
+</head>
+<body>
+<header><h1>🛒 Mercado LV</h1><p id="sub">Tu mercado, tus precios, tu presupuesto</p></header>
+<main>
+
+<!-- INICIO -->
+<section id="v-inicio">
+  <div id="aviso"></div>
+  <div class="kpi">
+    <div><span>Gastado este mes</span><b id="k-mes">$0</b></div>
+    <div><span>Último mercado</span><b id="k-ult">—</b></div>
+    <div><span>Productos que subieron</span><b id="k-sub" class="no">0</b></div>
+    <div><span>Productos que bajaron</span><b id="k-baj" class="ok">0</b></div>
+  </div>
+  <div class="chips" id="per"></div>
+  <div class="card"><h2>¿Dónde gastaste más?</h2><div id="g-tienda" class="muted">Aún no hay compras.</div></div>
+  <div class="card"><h2>Gasto por categoría</h2><div id="g-cat" class="muted">—</div></div>
+  <div class="card"><h2>Medio de pago</h2><div id="g-pago" class="muted">—</div></div>
+</section>
+
+<!-- NUEVA COMPRA -->
+<section id="v-comprar" class="hide">
+  <div class="card">
+    <h2>Nueva compra</h2>
+    <div class="grid2">
+      <div><label>Lugar</label><select id="c-tienda"></select></div>
+      <div><label>Fecha</label><input type="date" id="c-fecha"></div>
+    </div>
+    <label>Medio de pago</label>
+    <select id="c-pago"><option>Efectivo</option><option>Tarjeta débito</option><option>Tarjeta crédito</option><option>Bonos</option><option>Nequi / Daviplata</option></select>
+    <button class="sec full" onclick="nuevaTienda()">+ Agregar supermercado o plaza</button>
+  </div>
+  <div class="card">
+    <h2>Agregar producto</h2>
+    <label>Producto</label><input id="p-nom" list="dl-prod" placeholder="Ej: Arroz Diana 500 g" oninput="autoCat()">
+    <datalist id="dl-prod"></datalist>
+    <div class="grid2">
+      <div><label>Cantidad</label><input type="number" id="p-cant" value="1" min="0" step="any" inputmode="decimal"></div>
+      <div><label>Precio unitario</label><input type="number" id="p-precio" min="0" inputmode="numeric" placeholder="$"></div>
+    </div>
+    <label>Categoría (automática)</label><select id="p-cat"></select>
+    <div id="p-hint" class="muted" style="margin-top:6px"></div>
+    <button class="full" onclick="agregarItem()">Agregar al carrito</button>
+  </div>
+  <div class="card">
+    <h2>Carrito</h2>
+    <div id="carrito" class="muted">Vacío</div>
+    <div class="total" id="c-total">$0</div>
+    <button class="full" onclick="guardarCompra()">Guardar compra</button>
+  </div>
+</section>
+
+<!-- HISTORIAL -->
+<section id="v-historial" class="hide"><div id="hist"></div></section>
+
+<!-- PRECIOS -->
+<section id="v-precios" class="hide">
+  <div class="chips" id="f-tend"></div>
+  <input id="buscar" placeholder="Buscar producto…" oninput="renderPrecios()" style="margin-bottom:10px">
+  <div class="card" id="precios"></div>
+</section>
+
+<!-- PRESUPUESTO -->
+<section id="v-presu" class="hide">
+  <div class="card">
+    <h2>¿Qué alcanzo a comprar?</h2>
+    <label>Mi presupuesto</label><input type="number" id="b-monto" inputmode="numeric" placeholder="$" oninput="calcPresu()">
+    <label>Calcular con</label>
+    <select id="b-modo" onchange="calcPresu()"><option value="ult">Último precio pagado</option><option value="min">Precio más barato registrado</option></select>
+    <p class="muted" style="margin-top:8px">Marca la prioridad: primero se cubren los esenciales, luego los importantes y al final los opcionales.</p>
+  </div>
+  <div class="card"><h2>Mi lista</h2>
+    <div class="row"><input id="b-prod" list="dl-prod" placeholder="Producto"><input id="b-cant" type="number" value="1" style="max-width:70px"></div>
+    <select id="b-prio" style="margin-top:8px"><option value="1">Esencial</option><option value="2">Importante</option><option value="3">Opcional</option></select>
+    <button class="sec full" onclick="agregarPlan()">+ Agregar a la lista</button>
+    <button class="ghost full" onclick="cargarHabituales()">Cargar mis productos habituales</button>
+    <div id="plan" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>Resultado</h2><div id="b-res" class="muted">Escribe un presupuesto.</div></div>
+</section>
+
+<!-- AJUSTES -->
+<section id="v-ajustes" class="hide">
+  <div class="card"><h2>Recordatorio de mercado</h2>
+    <label>Mercar cada (días)</label><input type="number" id="s-freq" min="1" onchange="guardarAjustes()">
+    <button class="sec full" onclick="permisoNotif()">Activar avisos del navegador</button>
+    <button class="sec full" onclick="exportarICS()">Agregar recordatorio a mi calendario</button>
+    <p class="muted" style="margin-top:8px">El calendario del celular te avisará aunque la app esté cerrada.</p>
+  </div>
+  <div class="card"><h2>Mis lugares</h2><div id="tiendas"></div>
+    <button class="sec full" onclick="nuevaTienda()">+ Agregar lugar</button></div>
+  <div class="card"><h2>Copia de seguridad</h2>
+    <button class="sec full" onclick="exportar()">Descargar copia</button>
+    <label>Restaurar copia</label><input type="file" accept=".json" onchange="importar(event)">
+    <button class="ghost full" onclick="borrarTodo()" style="color:#b91c1c">Borrar todos los datos</button></div>
+</section>
+</main>
+
+<nav>
+  <button data-v="inicio" class="on"><i>📊</i>Inicio</button>
+  <button data-v="comprar"><i>🛒</i>Comprar</button>
+  <button data-v="precios"><i>📈</i>Precios</button>
+  <button data-v="presu"><i>💰</i>Presupuesto</button>
+  <button data-v="historial"><i>🧾</i>Historial</button>
+  <button data-v="ajustes"><i>⚙️</i>Ajustes</button>
+</nav>
+
+<script>
+const CATS=["Frutas y verduras","Granos y harinas","Carnes y pescados","Lácteos y huevos","Despensa","Panadería","Bebidas","Snacks y dulces","Aseo del hogar","Aseo personal","Mascotas","Otros"];
+const KW=[
+ ["Aseo personal",["papel higienico","crema dental","pasta dental","shampoo","champu","acondicionador","jabon de baño","jabon de tocador","jabon protex","desodorante","toalla higienica","toallas higienicas","protectores","cepillo de dientes","maquina de afeitar","afeitar","pañal","panal","enjuague bucal","crema corporal","algodon","copitos"]],
+ ["Aseo del hogar",["detergente","jabon rey","jabon en barra","fab","ariel","cloro","blanqueador","suavizante","lavaloza","axion","esponja","limpiavidrios","desinfectante","fabuloso","limpido","trapero","escoba","bolsa de basura","bolsas de basura","ambientador","insecticida","servilleta","papel cocina","toalla de cocina","guantes","jabon","limpiapisos"]],
+ ["Mascotas",["concentrado","purina","dog chow","cat chow","arena para gato","pedigree","chunky"]],
+ ["Lácteos y huevos",["leche","queso","yogur","yogurt","kumis","mantequilla","crema de leche","huevo","cuajada","arequipe","quesito"]],
+ ["Carnes y pescados",["carne","pollo","cerdo","res","pescado","tilapia","bagre","mojarra","salchicha","chorizo","jamon","mortadela","costilla","molida","higado","pechuga","muslo","alas","lomo","tocino","salchichon","camaron"]],
+ ["Granos y harinas",["arroz","frijol","frijoles","lenteja","garbanzo","arveja seca","maiz","avena","pasta","spaghetti","espagueti","macarron","harina","cereal","granola","quinua"]],
+ ["Snacks y dulces",["papas fritas","chito","doritos","detodito","mani","chocolatina","dulce","bombon","chicle","helado","galletas dulces","snack","natuchips","choclitos"]],
+ ["Frutas y verduras",["tomate","cebolla","papa","platano","yuca","zanahoria","banano","mango","limon","naranja","aguacate","cilantro","lechuga","ajo","pimenton","manzana","mora","guayaba","pina","piña","papaya","ahuyama","habichuela","arracacha","fresa","maracuya","lulo","pepino","brocoli","repollo","apio","uva","pera","mandarina","guineo","arveja","mazorca","remolacha","perejil","cimarron","granadilla","sandia","melon","fruta","verdura"]],
+ ["Bebidas",["gaseosa","coca","pepsi","postobon","jugo","hit","agua","cafe","te ","aromatica","chocolate","cerveza","milo","gatorade","pony","refresco","vino"]],
+ ["Panadería",["pan","tostada","arepa","galleta","ponque","mogolla","croissant","calado"]],
+ ["Despensa",["aceite","sal","azucar","panela","salsa","vinagre","condimento","atun","sardina","mayonesa","mostaza","comino","color","caldo","maggi","ricostilla","sopa","enlatado","lata","mermelada","miel","levadura","pimienta","laurel","gelatina","margarina","chocolate de mesa","bicarbonato"]]
+];
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+const $=id=>document.getElementById(id);
+const cop=n=>"$"+Math.round(n||0).toLocaleString("es-CO");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hoy=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const KEY="mercadoLV_v1";
+let S={stores:[{id:"s1",name:"D1",type:"super"},{id:"s2",name:"Ara",type:"super"},{id:"s3",name:"Éxito",type:"super"},{id:"s4",name:"Olímpica",type:"super"},{id:"s5",name:"Plaza de mercado",type:"plaza"}],trips:[],plan:[],settings:{freq:15}};
+let cart=[],periodo="mes",filtroT="todos";
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const tienda=id=>S.stores.find(s=>s.id===id)||{name:"(eliminado)",type:"super"};
+const tripTotal=t=>t.items.reduce((a,i)=>a+i.qty*i.price,0);
+
+function categorizar(nombre){
+  const n=" "+norm(nombre)+" ";
+  // si ya existe en historial, usa la categoría que le diste
+  for(const t of [...S.trips].reverse())for(const i of t.items)if(norm(i.name)===norm(nombre))return i.cat;
+  for(const [cat,ws] of KW)for(const w of ws){const k=norm(w);if(new RegExp("(^|\\s)"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(s|es)?(\\s|$)").test(n.trim()))return cat}
+  return "Otros";
+}
+
+// ---------- PRODUCTOS / PRECIOS ----------
+function productos(){
+  const m={};
+  [...S.trips].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>t.items.forEach(i=>{
+    const k=norm(i.name);if(!m[k])m[k]={name:i.name,cat:i.cat,hist:[]};
+    m[k].name=i.name;m[k].cat=i.cat;m[k].hist.push({date:t.date,store:t.storeId,price:i.price,qty:i.qty});
+  }));
+  Object.values(m).forEach(p=>{
+    const h=p.hist,last=h[h.length-1],prev=h.length>1?h[h.length-2]:null;
+    p.last=last.price;p.prev=prev?prev.price:null;
+    p.min=h.reduce((a,x)=>x.price<a.price?x:a,h[0]);
+    p.cnt=h.length;
+    if(!prev)p.tend="nuevo";else{const d=(last.price-prev.price)/prev.price;p.var=d;p.tend=d>0.02?"sube":d<-0.02?"baja":"estable"}
+  });
+  return m;
+}
+
+// ---------- INICIO ----------
+function enPeriodo(date){
+  const d=new Date(date+"T12:00"),n=new Date();
+  if(periodo==="mes")return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();
+  if(periodo==="3m")return (n-d)/864e5<=92;
+  if(periodo==="ano")return d.getFullYear()===n.getFullYear();
+  return true;
+}
+function barras(obj,el){
+  const e=Object.entries(obj).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(!e.length){$(el).innerHTML="Sin datos en este periodo.";return}
+  const mx=e[0][1],tot=e.reduce((a,x)=>a+x[1],0);
+  $(el).innerHTML=e.map(([k,v],i)=>`<div class="bar"><div class="l"><span>${i===0&&el==="g-tienda"?"🏆 ":""}${k}</span><b>${cop(v)} · ${Math.round(v/tot*100)}%</b></div><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div></div>`).join("");
+}
+function renderInicio(){
+  const per={mes:"Este mes","3m":"3 meses",ano:"Este año",todo:"Todo"};
+  $("per").innerHTML=Object.entries(per).map(([k,v])=>`<span class="chip ${k===periodo?"on":""}" onclick="periodo='${k}';renderInicio()">${v}</span>`).join("");
+  const ts=S.trips.filter(t=>enPeriodo(t.date));
+  const porT={},porC={},porP={};
+  ts.forEach(t=>{const tt=tripTotal(t);const tn=tienda(t.storeId).name;porT[tn]=(porT[tn]||0)+tt;porP[t.pay]=(porP[t.pay]||0)+tt;t.items.forEach(i=>porC[i.cat]=(porC[i.cat]||0)+i.qty*i.price)});
+  barras(porT,"g-tienda");barras(porC,"g-cat");barras(porP,"g-pago");
+  const mes=S.trips.filter(t=>{const d=new Date(t.date+"T12:00"),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}).reduce((a,t)=>a+tripTotal(t),0);
+  $("k-mes").textContent=cop(mes);
+  const P=Object.values(productos());
+  $("k-sub").textContent=P.filter(p=>p.tend==="sube").length;
+  $("k-baj").textContent=P.filter(p=>p.tend==="baja").length;
+  const ult=[...S.trips].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  $("k-ult").textContent=ult?new Date(ult.date+"T12:00").toLocaleDateString("es-CO",{day:"numeric",month:"short"}):"—";
+  // aviso
+  const f=+S.settings.freq||15;
+  if(!ult){$("aviso").innerHTML=`<div class="alert ok">👋 Registra tu primer mercado en <b>Comprar</b>. Te avisaré cada ${f} días.</div>`;return}
+  const dias=Math.floor((new Date(hoy()+"T12:00")-new Date(ult.date+"T12:00"))/864e5),falta=f-dias;
+  $("aviso").innerHTML=falta<=0?`<div class="alert">🛒 <b>¡Toca mercar!</b> Han pasado ${dias} días desde tu último mercado.</div>`:falta<=2?`<div class="alert">⏰ En ${falta} día(s) te toca mercar. Revisa tu presupuesto.</div>`:`<div class="alert ok">✅ Próximo mercado en ${falta} días.</div>`;
+  if(falta<=0)notificar("¡Toca mercar!",`Han pasado ${dias} días desde tu último mercado.`);
+}
+
+// ---------- COMPRAR ----------
+function llenarSelects(){
+  $("c-tienda").innerHTML=S.stores.map(s=>`<option value="${s.id}">${s.type==="plaza"?"🥬":"🏬"} ${s.name}</option>`).join("");
+  $("p-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+  $("dl-prod").innerHTML=Object.values(productos()).map(p=>`<option value="${p.name.replace(/"/g,"&quot;")}">`).join("");
+}
+function autoCat(){
+  const n=$("p-nom").value;$("p-cat").value=categorizar(n);
+  const p=productos()[norm(n)];
+  if(p){$("p-hint").innerHTML=`Último: <b>${cop(p.last)}</b> en ${tienda(p.hist[p.hist.length-1].store).name} · Más barato: <b>${cop(p.min.price)}</b> en ${tienda(p.min.store).name}`;if(!$("p-precio").value)$("p-precio").placeholder=p.last}
+  else $("p-hint").textContent="";
+}
+function agregarItem(){
+  const name=$("p-nom").value.trim(),qty=parseFloat($("p-cant").value)||1,price=parseFloat($("p-precio").value);
+  if(!name||!(price>=0)){alert("Escribe el producto y el precio.");return}
+  cart.push({name,qty,price,cat:$("p-cat").value});
+  $("p-nom").value="";$("p-precio").value="";$("p-cant").value=1;$("p-hint").textContent="";$("p-nom").focus();
+  renderCarrito();
+}
+function renderCarrito(){
+  if(!cart.length){$("carrito").innerHTML="Vacío";$("c-total").textContent="$0";return}
+  const P=productos();
+  $("carrito").innerHTML=cart.map((i,k)=>{const p=P[norm(i.name)];let tg="";
+    if(p){const d=(i.price-p.last)/p.last;tg=d>0.02?`<span class="tag up">▲ ${Math.round(d*100)}%</span>`:d<-0.02?`<span class="tag down">▼ ${Math.round(-d*100)}%</span>`:`<span class="tag eq">= igual</span>`}
+    return `<div class="item"><div>${i.name}<small>${i.qty} × ${cop(i.price)} · ${i.cat}</small></div>${tg}<b>${cop(i.qty*i.price)}</b><button class="x" onclick="cart.splice(${k},1);renderCarrito()">✕</button></div>`}).join("");
+  $("c-total").textContent=cop(cart.reduce((a,i)=>a+i.qty*i.price,0));
+}
+function guardarCompra(){
+  if(!cart.length){alert("El carrito está vacío.");return}
+  S.trips.push({id:uid(),date:$("c-fecha").value||hoy(),storeId:$("c-tienda").value,pay:$("c-pago").value,items:cart});
+  cart=[];save();renderCarrito();llenarSelects();alert("✅ Compra guardada");ir("inicio");
+}
+function nuevaTienda(){
+  const n=prompt("Nombre del supermercado o plaza:");if(!n)return;
+  const pl=confirm("¿Es una plaza de mercado? (Aceptar = plaza, Cancelar = supermercado)");
+  S.stores.push({id:uid(),name:n.trim(),type:pl?"plaza":"super"});save();llenarSelects();renderAjustes();
+}
+
+// ---------- HISTORIAL ----------
+function renderHist(){
+  const ts=[...S.trips].sort((a,b)=>b.date.localeCompare(a.date));
+  $("hist").innerHTML=ts.length?ts.map(t=>`<div class="card"><div class="item" style="border:0;padding:0 0 6px"><div><b>${tienda(t.storeId).name}</b><small>${new Date(t.date+"T12:00").toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"})} · ${t.pay}</small></div><b>${cop(tripTotal(t))}</b></div>
+   <details><summary class="muted">${t.items.length} productos</summary>${t.items.map(i=>`<div class="item"><div>${i.name}<small>${i.qty} × ${cop(i.price)} · ${i.cat}</small></div><b>${cop(i.qty*i.price)}</b></div>`).join("")}
+   <button class="ghost" style="color:#b91c1c" onclick="borrarCompra('${t.id}')">Eliminar compra</button></details></div>`).join(""):`<div class="card muted">Aún no hay compras guardadas.</div>`;
+}
+function borrarCompra(id){if(confirm("¿Eliminar esta compra?")){S.trips=S.trips.filter(t=>t.id!==id);save();renderHist()}}
+
+// ---------- PRECIOS ----------
+function renderPrecios(){
+  const fs={todos:"Todos",sube:"▲ Subieron",baja:"▼ Bajaron",estable:"= Estables"};
+  $("f-tend").innerHTML=Object.entries(fs).map(([k,v])=>`<span class="chip ${k===filtroT?"on":""}" onclick="filtroT='${k}';renderPrecios()">${v}</span>`).join("");
+  const q=norm($("buscar").value);
+  let P=Object.values(productos()).filter(p=>(filtroT==="todos"||p.tend===filtroT)&&norm(p.name).includes(q)).sort((a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name));
+  if(!P.length){$("precios").innerHTML=`<p class="muted">No hay productos aquí todavía.</p>`;return}
+  let cat="";
+  $("precios").innerHTML=P.map(p=>{
+    const tg=p.tend==="sube"?`<span class="tag up">▲ ${Math.round(p.var*100)}%</span>`:p.tend==="baja"?`<span class="tag down">▼ ${Math.round(-p.var*100)}%</span>`:p.tend==="estable"?`<span class="tag eq">= estable</span>`:`<span class="tag eq">1 registro</span>`;
+    const h=(cat!==p.cat?`<h2 style="margin-top:10px">${p.cat}</h2>`:"");cat=p.cat;
+    return h+`<div class="item"><div>${p.name}<small>Antes ${p.prev?cop(p.prev):"—"} → ahora <b>${cop(p.last)}</b> · Más barato: ${cop(p.min.price)} en ${tienda(p.min.store).name}</small></div>${tg}</div>`}).join("");
+}
+
+// ---------- PRESUPUESTO ----------
+function agregarPlan(){
+  const n=$("b-prod").value.trim();if(!n)return;
+  S.plan.push({name:n,qty:parseFloat($("b-cant").value)||1,prio:+$("b-prio").value});
+  $("b-prod").value="";$("b-cant").value=1;save();calcPresu();
+}
+function cargarHabituales(){
+  const P=Object.values(productos()).sort((a,b)=>b.cnt-a.cnt);
+  if(!P.length){alert("Primero registra algunas compras.");return}
+  P.forEach(p=>{if(!S.plan.some(x=>norm(x.name)===norm(p.name))){const u=p.hist[p.hist.length-1];S.plan.push({name:p.name,qty:u.qty,prio:p.cnt>1?1:2})}});
+  save();calcPresu();
+}
+function calcPresu(){
+  const P=productos(),modo=$("b-modo").value,b=parseFloat($("b-monto").value)||0;
+  const pr=["","Esencial","Importante","Opcional"];
+  $("plan").innerHTML=S.plan.map((x,k)=>{const p=P[norm(x.name)];return `<div class="item"><div>${x.name}<small>${x.qty} · ${pr[x.prio]} · ${p?cop(modo==="min"?p.min.price:p.last)+" c/u":"sin precio"}</small></div><select style="width:auto;padding:6px" onchange="S.plan[${k}].prio=+this.value;save();calcPresu()">${[1,2,3].map(v=>`<option value="${v}" ${v===x.prio?"selected":""}>${pr[v]}</option>`).join("")}</select><button class="x" onclick="S.plan.splice(${k},1);save();calcPresu()">✕</button></div>`}).join("")||`<p class="muted">Agrega productos o carga tus habituales.</p>`;
+  if(!b){$("b-res").innerHTML="Escribe un presupuesto.";return}
+  const lista=S.plan.map(x=>{const p=P[norm(x.name)];const u=p?(modo==="min"?p.min.price:p.last):null;return{...x,u,sub:u!=null?u*x.qty:null,donde:p?(modo==="min"?tienda(p.min.store).name:tienda(p.hist[p.hist.length-1].store).name):""}});
+  const con=lista.filter(x=>x.u!=null).sort((a,b)=>a.prio-b.prio||a.sub-b.sub),sin=lista.filter(x=>x.u==null);
+  let resto=b;const si=[],no=[];
+  con.forEach(x=>{if(x.sub<=resto){resto-=x.sub;si.push(x)}else{const n=Math.floor(resto/x.u);if(n>0&&x.qty>1){resto-=n*x.u;si.push({...x,qty:n,sub:n*x.u,parcial:true});no.push({...x,qty:x.qty-n,sub:(x.qty-n)*x.u})}else no.push(x)}});
+  const tot=con.reduce((a,x)=>a+x.sub,0);
+  $("b-res").innerHTML=`<div class="kpi" style="margin-bottom:6px"><div><span>Lista completa</span><b>${cop(tot)}</b></div><div><span>Te sobra</span><b class="${resto>=0?"ok":"no"}">${cop(resto)}</b></div></div>`+
+   (no.length?`<div class="alert">Te faltan <b>${cop(tot-(b-resto))}</b> para comprar toda la lista.</div>`:`<div class="alert ok">✅ ¡Te alcanza para todo!</div>`)+
+   `<h2 style="margin-top:8px">✅ Alcanzas a comprar (${si.length})</h2>`+si.map(x=>`<div class="item"><div>${x.name}<small>${x.qty}${x.parcial?" (parcial)":""} · ${x.donde}</small></div><b>${cop(x.sub)}</b></div>`).join("")+
+   (no.length?`<h2 style="margin-top:12px">❌ No alcanza (${no.length})</h2>`+no.map(x=>`<div class="item"><div>${x.name}<small>${x.qty} · ${pr[x.prio]}</small></div><b class="no">${cop(x.sub)}</b></div>`).join(""):"")+
+   (sin.length?`<p class="muted" style="margin-top:8px">Sin precio registrado: ${sin.map(x=>x.name).join(", ")}</p>`:"");
+}
+
+// ---------- AJUSTES / RECORDATORIO ----------
+function renderAjustes(){
+  $("s-freq").value=S.settings.freq;
+  $("tiendas").innerHTML=S.stores.map(s=>`<div class="item"><div>${s.type==="plaza"?"🥬":"🏬"} ${s.name}<small>${s.type==="plaza"?"Plaza de mercado":"Supermercado"}</small></div><button class="x" onclick="borrarTienda('${s.id}')">✕</button></div>`).join("");
+}
+function borrarTienda(id){if(S.trips.some(t=>t.storeId===id)){alert("Ese lugar tiene compras registradas, no se puede borrar.");return}S.stores=S.stores.filter(s=>s.id!==id);save();llenarSelects();renderAjustes()}
+function guardarAjustes(){S.settings.freq=Math.max(1,+$("s-freq").value||15);save()}
+function permisoNotif(){if(!("Notification" in window)){alert("Tu navegador no admite avisos. Usa la opción de calendario.");return}Notification.requestPermission().then(p=>alert(p==="granted"?"✅ Avisos activados":"No se activaron los avisos"))}
+function notificar(t,b){try{const k="mlv_notif_"+hoy();if(localStorage.getItem(k))return;if("Notification" in window&&Notification.permission==="granted"){new Notification(t,{body:b});localStorage.setItem(k,1)}}catch(e){}}
+function exportarICS(){
+  const ult=[...S.trips].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const d=new Date((ult?ult.date:hoy())+"T09:00");d.setDate(d.getDate()+(+S.settings.freq||15));
+  const f=d.toISOString().slice(0,10).replace(/-/g,"");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mercado LV//ES","BEGIN:VEVENT","UID:"+uid()+"@mercadolv","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+f,"SUMMARY:🛒 Toca mercar (Mercado LV)","RRULE:FREQ=DAILY;INTERVAL="+(+S.settings.freq||15),"BEGIN:VALARM","TRIGGER:-PT15H","ACTION:DISPLAY","DESCRIPTION:Toca mercar","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  descargar(ics,"recordatorio-mercado.ics","text/calendar");
+}
+function descargar(txt,nom,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nom;a.click()}
+function exportar(){descargar(JSON.stringify(S,null,1),"mercado-lv-copia-"+hoy()+".json","application/json")}
+function importar(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{S=JSON.parse(t);save();alert("✅ Copia restaurada");init()}catch(x){alert("Archivo no válido")}})}
+function borrarTodo(){if(confirm("¿Borrar TODOS los datos? No se puede deshacer.")){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}
+
+// ---------- NAV ----------
+function ir(v){
+  document.querySelectorAll("main>section").forEach(s=>s.classList.add("hide"));$("v-"+v).classList.remove("hide");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  ({inicio:renderInicio,historial:renderHist,precios:renderPrecios,presu:calcPresu,ajustes:renderAjustes,comprar:()=>{llenarSelects();renderCarrito()}})[v]();
+  scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.v));
+function init(){$("c-fecha").value=hoy();llenarSelects();renderCarrito();ir("inicio")}
+init();
+</script>
+</body>
+</html>
