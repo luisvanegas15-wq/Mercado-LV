@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <title>Mercado LV</title>
+<meta name="description" content="Mercado LV: registra tu mercado, compara precios entre supermercados, plaza y carnicería, lee precios con la cámara y calcula qué alcanzas con tu presupuesto.">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--ink:#14201d;--mut:#65736f;--pri:#0f766e;--pri2:#d9f2ee;--up:#c2410c;--down:#15803d;--eq:#64748b;--line:#e3e8e6;--r:14px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -51,10 +52,21 @@ nav button.on{color:var(--pri)}
 .muted{color:var(--mut);font-size:13px}
 .ok{color:var(--down)}.no{color:var(--up)}
 .x{color:#b91c1c;background:none;padding:4px 8px;font-size:16px}
+.modal.hide{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal .card{max-width:420px;width:100%}
+.foto{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.foto label.btn{display:block;text-align:center;margin:0;padding:12px 6px;border-radius:10px;background:var(--pri2);color:var(--pri);font-weight:600;font-size:14px;cursor:pointer}
+.foto input{display:none}
+#ocr-prev{max-width:100%;max-height:160px;border-radius:10px;margin-top:8px;display:none}
+.pz{display:grid;grid-template-columns:1fr 110px;gap:6px;align-items:center;margin:4px 0;font-size:13px}
+.pz input{padding:7px}
+.src{font-size:11.5px;color:var(--mut);margin-top:6px}
 </style>
 </head>
 <body>
-<header><h1>🛒 Mercado LV</h1><p id="sub">Tu mercado, tus precios, tu presupuesto</p></header>
+<header><h1 id="saludo">🛒 ¡Vamos a mercar!</h1><p id="sub">Mercado LV · tus precios, tu presupuesto</p></header>
+<div id="m-nombre" class="modal hide"><div class="card"><h2>👋 ¡Hola! ¿Cómo te llamas?</h2><p class="muted">Así te saludo cada vez que vayas a mercar.</p><input id="in-nombre" placeholder="Tu nombre" style="margin-top:10px"><button class="full" onclick="guardarNombre()">Empezar</button></div></div>
 <main>
 
 <!-- INICIO -->
@@ -86,16 +98,23 @@ nav button.on{color:var(--pri)}
   </div>
   <div class="card">
     <h2>Agregar producto</h2>
+    <div class="foto">
+      <label class="btn">📷 Foto del producto<input type="file" accept="image/*" capture="environment" onchange="fotoProducto(event)"></label>
+      <label class="btn">🧾 Foto de la factura<input type="file" accept="image/*" capture="environment" onchange="fotoFactura(event)"></label>
+    </div>
+    <img id="ocr-prev" alt="">
+    <div id="ocr-msg" class="muted"></div>
     <label>Producto</label><input id="p-nom" list="dl-prod" placeholder="Ej: Arroz Diana 500 g" oninput="autoCat()">
     <datalist id="dl-prod"></datalist>
     <div class="grid2">
       <div><label>Cantidad</label><input type="number" id="p-cant" value="1" min="0" step="any" inputmode="decimal"></div>
       <div><label>Precio unitario</label><input type="number" id="p-precio" min="0" inputmode="numeric" placeholder="$"></div>
     </div>
-    <label>Categoría (automática)</label><select id="p-cat"></select>
+    <label>Categoría (automática)</label><select id="p-categ"></select>
     <div id="p-hint" class="muted" style="margin-top:6px"></div>
     <button class="full" onclick="agregarItem()">Agregar al carrito</button>
   </div>
+  <div class="card hide" id="fac-card"><h2>Productos leídos de la factura</h2><p class="muted">Revisa y corrige antes de pasarlos al carrito.</p><div id="fac-lista"></div><button class="full" onclick="pasarFactura()">Pasar al carrito</button></div>
   <div class="card">
     <h2>Carrito</h2>
     <div id="carrito" class="muted">Vacío</div>
@@ -109,9 +128,19 @@ nav button.on{color:var(--pri)}
 
 <!-- PRECIOS -->
 <section id="v-precios" class="hide">
+  <div class="chips" id="modo-p"></div>
+  <div id="p-mios">
   <div class="chips" id="f-tend"></div>
   <input id="buscar" placeholder="Buscar producto…" oninput="renderPrecios()" style="margin-bottom:10px">
   <div class="card" id="precios"></div>
+  </div>
+  <div id="p-cat" class="hide">
+    <div class="chips" id="f-cat"></div>
+    <input id="buscar2" placeholder="Buscar en el catálogo…" oninput="renderCatalogo()" style="margin-bottom:10px">
+    <div id="catalogo"></div>
+    <button class="sec full" onclick="nuevoCat()">+ Agregar producto al catálogo</button>
+    <p class="src">Precios de referencia (8 dic 2026), toca un producto para editarlos. Supermercados: precio web de D1, Éxito y Olímpica. Plaza y Carnes: precio mayorista DANE-SIPSA en Cali (Cavasa y Santa Elena), semana 21-27 nov 2026, por kilo; al detal suele ser algo más. Ara no publica precios en línea: agrégalos tú.</p>
+  </div>
 </section>
 
 <!-- PRESUPUESTO -->
@@ -120,7 +149,7 @@ nav button.on{color:var(--pri)}
     <h2>¿Qué alcanzo a comprar?</h2>
     <label>Mi presupuesto</label><input type="number" id="b-monto" inputmode="numeric" placeholder="$" oninput="calcPresu()">
     <label>Calcular con</label>
-    <select id="b-modo" onchange="calcPresu()"><option value="ult">Último precio pagado</option><option value="min">Precio más barato registrado</option></select>
+    <select id="b-modo" onchange="calcPresu()"><option value="ult">Último precio pagado</option><option value="min">Precio más barato (compras + catálogo)</option></select>
     <p class="muted" style="margin-top:8px">Marca la prioridad: primero se cubren los esenciales, luego los importantes y al final los opcionales.</p>
   </div>
   <div class="card"><h2>Mi lista</h2>
@@ -128,6 +157,7 @@ nav button.on{color:var(--pri)}
     <select id="b-prio" style="margin-top:8px"><option value="1">Esencial</option><option value="2">Importante</option><option value="3">Opcional</option></select>
     <button class="sec full" onclick="agregarPlan()">+ Agregar a la lista</button>
     <button class="ghost full" onclick="cargarHabituales()">Cargar mis productos habituales</button>
+    <button class="ghost full" onclick="cargarCanasta()">Cargar canasta básica del catálogo</button>
     <div id="plan" style="margin-top:8px"></div>
   </div>
   <div class="card"><h2>Resultado</h2><div id="b-res" class="muted">Escribe un presupuesto.</div></div>
@@ -135,6 +165,7 @@ nav button.on{color:var(--pri)}
 
 <!-- AJUSTES -->
 <section id="v-ajustes" class="hide">
+  <div class="card"><h2>Tu nombre</h2><input id="s-nombre" placeholder="Tu nombre" onchange="S.settings.nombre=this.value.trim();save();saludar()"></div>
   <div class="card"><h2>Recordatorio de mercado</h2>
     <label>Mercar cada (días)</label><input type="number" id="s-freq" min="1" onchange="guardarAjustes()">
     <button class="sec full" onclick="permisoNotif()">Activar avisos del navegador</button>
@@ -180,9 +211,12 @@ const cop=n=>"$"+Math.round(n||0).toLocaleString("es-CO");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const hoy=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const KEY="mercadoLV_v1";
-let S={stores:[{id:"s1",name:"D1",type:"super"},{id:"s2",name:"Ara",type:"super"},{id:"s3",name:"Éxito",type:"super"},{id:"s4",name:"Olímpica",type:"super"},{id:"s5",name:"Plaza de mercado",type:"plaza"}],trips:[],plan:[],settings:{freq:15}};
-let cart=[],periodo="mes",filtroT="todos";
+const CATALOGO=[{"n":"Arroz Diana 500 g","c":"Granos y harinas","u":"und","p":{"s1":1990,"s3":2400,"s4":2150}},{"n":"Arroz blanco 1 kg (granel)","c":"Granos y harinas","u":"kg","p":{"s5":3570}},{"n":"Frijol calima","c":"Granos y harinas","u":"kg","p":{"s5":7787}},{"n":"Lenteja","c":"Granos y harinas","u":"kg","p":{"s5":4053}},{"n":"Harina precocida de maíz","c":"Granos y harinas","u":"kg","p":{"s5":4133}},{"n":"Aceite vegetal 900 ml","c":"Despensa","u":"und","p":{"s1":6750,"s3":6750,"s4":6450}},{"n":"Aceite vegetal 3 L","c":"Despensa","u":"und","p":{"s1":19490,"s3":19950,"s4":20490}},{"n":"Azúcar blanca 1 kg","c":"Despensa","u":"und","p":{"s1":3390,"s4":3230,"s5":3167}},{"n":"Panela","c":"Despensa","u":"kg","p":{"s5":6903}},{"n":"Sal","c":"Despensa","u":"kg","p":{"s5":2747}},{"n":"Huevos tipo A x30","c":"Lácteos y huevos","u":"und","p":{"s1":14490,"s4":17490,"s5":16260}},{"n":"Huevos AA x12","c":"Lácteos y huevos","u":"und","p":{"s1":7990,"s4":9040}},{"n":"Leche entera 900 ml","c":"Lácteos y huevos","u":"und","p":{"s4":3500}},{"n":"Queso campesino","c":"Lácteos y huevos","u":"kg","p":{"s5":22500}},{"n":"Cuajada","c":"Lácteos y huevos","u":"kg","p":{"s5":16500}},{"n":"Tomate chonto","c":"Frutas y verduras","u":"kg","p":{"s5":3650}},{"n":"Cebolla cabezona blanca","c":"Frutas y verduras","u":"kg","p":{"s5":2313}},{"n":"Cebolla larga (junca)","c":"Frutas y verduras","u":"kg","p":{"s5":1142}},{"n":"Papa capira","c":"Frutas y verduras","u":"kg","p":{"s5":2925}},{"n":"Papa criolla","c":"Frutas y verduras","u":"kg","p":{"s5":3450}},{"n":"Plátano hartón verde","c":"Frutas y verduras","u":"kg","p":{"s5":2621}},{"n":"Yuca","c":"Frutas y verduras","u":"kg","p":{"s5":2025}},{"n":"Zanahoria","c":"Frutas y verduras","u":"kg","p":{"s5":1892}},{"n":"Arracacha","c":"Frutas y verduras","u":"kg","p":{"s5":3396}},{"n":"Ahuyama","c":"Frutas y verduras","u":"kg","p":{"s5":3590}},{"n":"Habichuela","c":"Frutas y verduras","u":"kg","p":{"s5":1967}},{"n":"Pimentón","c":"Frutas y verduras","u":"kg","p":{"s5":3769}},{"n":"Cilantro","c":"Frutas y verduras","u":"kg","p":{"s5":3750}},{"n":"Lechuga batavia","c":"Frutas y verduras","u":"kg","p":{"s5":1913}},{"n":"Repollo","c":"Frutas y verduras","u":"kg","p":{"s5":1035}},{"n":"Aguacate papelillo","c":"Frutas y verduras","u":"kg","p":{"s5":12458}},{"n":"Banano","c":"Frutas y verduras","u":"kg","p":{"s5":2033}},{"n":"Limón Tahití","c":"Frutas y verduras","u":"kg","p":{"s5":1975}},{"n":"Mango Tommy","c":"Frutas y verduras","u":"kg","p":{"s5":3858}},{"n":"Mora","c":"Frutas y verduras","u":"kg","p":{"s5":7042}},{"n":"Guayaba","c":"Frutas y verduras","u":"kg","p":{"s5":4046}},{"n":"Lulo","c":"Frutas y verduras","u":"kg","p":{"s5":5163}},{"n":"Maracuyá","c":"Frutas y verduras","u":"kg","p":{"s5":5313}},{"n":"Papaya","c":"Frutas y verduras","u":"kg","p":{"s5":2163}},{"n":"Naranja","c":"Frutas y verduras","u":"kg","p":{"s5":1638}},{"n":"Manzana roja","c":"Frutas y verduras","u":"kg","p":{"s5":9989}},{"n":"Fresa","c":"Frutas y verduras","u":"kg","p":{"s5":8350}},{"n":"Granadilla","c":"Frutas y verduras","u":"kg","p":{"s5":6361}},{"n":"Patilla","c":"Frutas y verduras","u":"kg","p":{"s5":1821}},{"n":"Pechuga de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":15800}},{"n":"Pollo entero","c":"Carnes y pescados","u":"kg","p":{"s6":11350}},{"n":"Pernil de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":8100}},{"n":"Alas de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":8850}},{"n":"Carne de res bola de pierna","c":"Carnes y pescados","u":"kg","p":{"s6":41775}},{"n":"Carne de res falda","c":"Carnes y pescados","u":"kg","p":{"s6":32975}},{"n":"Carne de res sobrebarriga","c":"Carnes y pescados","u":"kg","p":{"s6":35050}},{"n":"Carne de res pecho","c":"Carnes y pescados","u":"kg","p":{"s6":33475}},{"n":"Costilla de res","c":"Carnes y pescados","u":"kg","p":{"s6":19050}},{"n":"Carne de cerdo lomo","c":"Carnes y pescados","u":"kg","p":{"s6":26325}},{"n":"Carne de cerdo pernil","c":"Carnes y pescados","u":"kg","p":{"s6":21050}},{"n":"Costilla de cerdo","c":"Carnes y pescados","u":"kg","p":{"s6":24550}},{"n":"Tocino","c":"Carnes y pescados","u":"kg","p":{"s6":18000}},{"n":"Tilapia roja entera","c":"Carnes y pescados","u":"kg","p":{"s6":16667}},{"n":"Filete de tilapia","c":"Carnes y pescados","u":"kg","p":{"s6":17333}},{"n":"Filete de basa","c":"Carnes y pescados","u":"kg","p":{"s6":13333}}];
+let S={stores:[{id:"s1",name:"D1",type:"super"},{id:"s2",name:"Ara",type:"super"},{id:"s3",name:"Éxito",type:"super"},{id:"s4",name:"Olímpica",type:"super"},{id:"s5",name:"Plaza de mercado",type:"plaza"},{id:"s6",name:"Carnicería",type:"plaza"}],trips:[],plan:[],cat:null,settings:{freq:15,nombre:""}};
+let cart=[],periodo="mes",filtroT="todos",modoP="mios",filtroC="Todas",facItems=[];
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(!S.stores.some(x=>x.id==="s6"))S.stores.push({id:"s6",name:"Carnicería",type:"plaza"});
+if(!S.cat)S.cat=CATALOGO.map((x,i)=>({id:"c"+i,...x,p:{...x.p}}));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const tienda=id=>S.stores.find(s=>s.id===id)||{name:"(eliminado)",type:"super"};
 const tripTotal=t=>t.items.reduce((a,i)=>a+i.qty*i.price,0);
@@ -194,6 +228,90 @@ function categorizar(nombre){
   for(const [cat,ws] of KW)for(const w of ws){const k=norm(w);if(new RegExp("(^|\\s)"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(s|es)?(\\s|$)").test(n.trim()))return cat}
   return "Otros";
 }
+
+// ---------- SALUDO ----------
+function saludar(){const n=(S.settings.nombre||"").split(" ")[0];$("saludo").textContent=n?"🛒 ¡Vamos a mercar, "+n+"!":"🛒 ¡Vamos a mercar!"}
+function guardarNombre(){const n=$("in-nombre").value.trim();if(!n)return;S.settings.nombre=n;save();$("m-nombre").classList.add("hide");saludar()}
+
+// ---------- CATÁLOGO ----------
+const catDe=nombre=>S.cat.find(c=>norm(c.n)===norm(nombre));
+function catMin(c){let b=null;for(const[k,v]of Object.entries(c.p))if(v>0&&(!b||v<b.v))b={s:k,v};return b}
+function renderCatalogo(){
+  const cs=["Todas",...CATS.filter(c=>S.cat.some(x=>x.c===c))];
+  $("f-cat").innerHTML=cs.map(c=>`<span class="chip ${c===filtroC?"on":""}" onclick="filtroC='${c}';renderCatalogo()">${c}</span>`).join("");
+  const q=norm($("buscar2").value);
+  const L=S.cat.map((c,i)=>({...c,i})).filter(c=>(filtroC==="Todas"||c.c===filtroC)&&norm(c.n).includes(q));
+  $("catalogo").innerHTML=L.length?`<div class="card">`+L.map(c=>{const m=catMin(c);
+    return `<details><summary class="item" style="list-style:none;cursor:pointer"><div>${esc(c.n)}<small>${c.c} · por ${c.u==="kg"?"kilo":"unidad"}</small></div><b>${m?cop(m.v):"—"}</b></summary>
+    <div style="padding:4px 0 10px">${S.stores.map(st=>`<div class="pz"><span>${st.type==="plaza"?"🥬":"🏬"} ${esc(st.name)}${m&&m.s===st.id?" 🏆":""}</span><input type="number" inputmode="numeric" placeholder="$" value="${c.p[st.id]||""}" onchange="editCat(${c.i},'${st.id}',this.value)"></div>`).join("")}
+    <button class="ghost" style="color:#b91c1c" onclick="borrarCat(${c.i})">Quitar del catálogo</button></div></details>`}).join("")+`</div>`:`<div class="card muted">Sin productos.</div>`;
+}
+function editCat(i,st,v){const n=parseFloat(v);if(n>0)S.cat[i].p[st]=n;else delete S.cat[i].p[st];save()}
+function borrarCat(i){if(confirm("¿Quitar "+S.cat[i].n+" del catálogo?")){S.cat.splice(i,1);save();renderCatalogo()}}
+function nuevoCat(){const n=prompt("Nombre del producto (ej: Lenteja 500 g):");if(!n)return;S.cat.push({id:uid(),n:n.trim(),c:categorizar(n),u:"und",p:{}});save();filtroC="Todas";$("buscar2").value=n;renderCatalogo()}
+function cargarCanasta(){
+  const base=["Arroz Diana 500 g","Aceite vegetal 900 ml","Azúcar blanca 1 kg","Huevos tipo A x30","Leche entera 900 ml","Panela","Lenteja","Frijol calima","Tomate chonto","Cebolla cabezona blanca","Papa capira","Plátano hartón verde","Pechuga de pollo","Carne de res bola de pierna"];
+  base.forEach(n=>{if(catDe(n)&&!S.plan.some(x=>norm(x.name)===norm(n)))S.plan.push({name:n,qty:1,prio:1})});save();calcPresu();
+}
+
+// ---------- FOTO (OCR) ----------
+let tessP=null;
+function tess(){if(!tessP)tessP=new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{tessP=null;ko()};document.head.appendChild(sc)});return tessP}
+function achicar(file){return new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.9))};im.src=URL.createObjectURL(file)})}
+async function leer(file){
+  $("ocr-prev").src=URL.createObjectURL(file);$("ocr-prev").style.display="block";
+  $("ocr-msg").textContent="⏳ Leyendo la foto… (la primera vez tarda un poco más)";
+  try{const T=await tess();const img=await achicar(file);
+    const r=await T.recognize(img,"spa",{logger:m=>{if(m.status==="recognizing text")$("ocr-msg").textContent="⏳ Leyendo… "+Math.round(m.progress*100)+"%"}});
+    return r.data.text||"";
+  }catch(e){$("ocr-msg").textContent="No pude leer la foto. Revisa tu conexión e inténtalo otra vez.";return null}
+}
+const aNum=t=>{const d=t.replace(/[^\d.,]/g,"");if(/[.,]\d{3}$/.test(d)||/[.,]\d{3}[.,]/.test(d))return parseInt(d.replace(/[.,]/g,""));return Math.round(parseFloat(d.replace(",",".")))};
+function precioDe(txt){
+  const conPeso=[...txt.matchAll(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d{3,7})/g)].map(m=>aNum(m[1]));
+  const todos=[...txt.matchAll(/\d{1,3}(?:[.,]\d{3})+|\b\d{3,6}\b/g)].map(m=>aNum(m[0]));
+  const ok=a=>a.filter(n=>n>=100&&n<=2000000);
+  const c=ok(conPeso).length?ok(conPeso):ok(todos);
+  return c.length?Math.max(...c):null;
+}
+function nombreDe(txt){
+  const malas=/precio|iva|und|unid|\$|gramo|kilo|codigo|cod\.|fecha|oferta|ahorr|ref|plu|valor|total/i;
+  const ls=txt.split("\n").map(l=>l.replace(/[^\p{L}\d .\-]/gu," ").replace(/\s+/g," ").trim()).filter(l=>(l.match(/\p{L}/gu)||[]).length>=4&&!malas.test(l));
+  return ls.sort((a,b)=>b.length-a.length).slice(0,2).join(" ").slice(0,50);
+}
+function parecido(n){
+  const w=norm(n).split(" ").filter(x=>x.length>2);if(!w.length)return null;
+  const nombres=[...Object.values(productos()).map(p=>p.name),...S.cat.map(c=>c.n)];
+  let best=null,bs=0;nombres.forEach(x=>{const xn=norm(x);const sc=w.filter(t=>xn.includes(t)).length/w.length;if(sc>bs){bs=sc;best=x}});
+  return bs>=.5?best:null;
+}
+async function fotoProducto(e){
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const t=await leer(f);if(t==null)return;
+  const pr=precioDe(t),nm=nombreDe(t),sug=parecido(nm);
+  if(sug||nm){$("p-nom").value=sug||nm;autoCat()}
+  if(pr)$("p-precio").value=pr;
+  $("ocr-msg").innerHTML=(pr||nm)?`✅ Leí: <b>${esc(sug||nm||"—")}</b> · <b>${pr?cop(pr):"precio no encontrado"}</b>. Corrige si hace falta y toca <b>Agregar al carrito</b>.`:"No encontré nombre ni precio. Toma la foto más cerca y con buena luz.";
+}
+async function fotoFactura(e){
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const t=await leer(f);if(t==null)return;
+  facItems=[];
+  t.split("\n").forEach(l=>{
+    const m=l.match(/^(.*?\p{L}.*?)\s+\$?\s?(\d{1,3}(?:[.,]\d{3})+|\d{3,7})\s*[A-Z*]?\s*$/u);
+    if(!m)return;const nm=m[1].replace(/^[\d\s.x*]+/,"").replace(/\s+/g," ").trim();const pr=aNum(m[2]);
+    if(nm.length<3||pr<100||/total|subtotal|iva|cambio|efectivo|tarjeta|vuelto|descuento|base|recib|pago/i.test(nm))return;
+    const sug=parecido(nm);facItems.push({on:true,name:sug||nm,price:pr,qty:1,cat:categorizar(sug||nm)});
+  });
+  $("ocr-msg").textContent=facItems.length?`✅ Encontré ${facItems.length} productos. Revísalos abajo.`:"No pude separar productos de la factura. Prueba con la foto más derecha y cerca.";
+  renderFactura();
+}
+function renderFactura(){
+  $("fac-card").classList.toggle("hide",!facItems.length);
+  $("fac-lista").innerHTML=facItems.map((x,k)=>`<div class="item"><input type="checkbox" ${x.on?"checked":""} style="width:auto" onchange="facItems[${k}].on=this.checked"><input value="${esc(x.name)}" onchange="facItems[${k}].name=this.value;facItems[${k}].cat=categorizar(this.value)" style="flex:2"><input type="number" value="${x.price}" style="width:95px;flex:none" onchange="facItems[${k}].price=+this.value"></div>`).join("");
+}
+function pasarFactura(){facItems.filter(x=>x.on&&x.price>0).forEach(x=>cart.push({name:x.name,qty:1,price:x.price,cat:x.cat}));facItems=[];renderFactura();renderCarrito();$("ocr-msg").textContent="✅ Productos pasados al carrito."}
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------- PRODUCTOS / PRECIOS ----------
 function productos(){
@@ -251,19 +369,24 @@ function renderInicio(){
 // ---------- COMPRAR ----------
 function llenarSelects(){
   $("c-tienda").innerHTML=S.stores.map(s=>`<option value="${s.id}">${s.type==="plaza"?"🥬":"🏬"} ${s.name}</option>`).join("");
-  $("p-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
-  $("dl-prod").innerHTML=Object.values(productos()).map(p=>`<option value="${p.name.replace(/"/g,"&quot;")}">`).join("");
+  $("p-categ").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+  const ns=[...new Set([...Object.values(productos()).map(p=>p.name),...S.cat.map(c=>c.n)])];
+  $("dl-prod").innerHTML=ns.map(n=>`<option value="${esc(n)}">`).join("");
 }
 function autoCat(){
-  const n=$("p-nom").value;$("p-cat").value=categorizar(n);
+  const n=$("p-nom").value;$("p-categ").value=categorizar(n);
   const p=productos()[norm(n)];
   if(p){$("p-hint").innerHTML=`Último: <b>${cop(p.last)}</b> en ${tienda(p.hist[p.hist.length-1].store).name} · Más barato: <b>${cop(p.min.price)}</b> en ${tienda(p.min.store).name}`;if(!$("p-precio").value)$("p-precio").placeholder=p.last}
   else $("p-hint").textContent="";
+  const c=catDe(n);
+  if(c){const st=$("c-tienda").value,v=c.p[st],m=catMin(c);
+    $("p-hint").innerHTML+=(p?"<br>":"")+`📋 Catálogo: ${v?"aquí "+cop(v)+" · ":""}más barato ${m?cop(m.v)+" en "+esc(tienda(m.s).name):"—"} (por ${c.u==="kg"?"kilo":"unidad"})`;
+    if(!$("p-precio").value&&v)$("p-precio").value=v;}
 }
 function agregarItem(){
   const name=$("p-nom").value.trim(),qty=parseFloat($("p-cant").value)||1,price=parseFloat($("p-precio").value);
   if(!name||!(price>=0)){alert("Escribe el producto y el precio.");return}
-  cart.push({name,qty,price,cat:$("p-cat").value});
+  cart.push({name,qty,price,cat:$("p-categ").value});
   $("p-nom").value="";$("p-precio").value="";$("p-cant").value=1;$("p-hint").textContent="";$("p-nom").focus();
   renderCarrito();
 }
@@ -277,7 +400,9 @@ function renderCarrito(){
 }
 function guardarCompra(){
   if(!cart.length){alert("El carrito está vacío.");return}
-  S.trips.push({id:uid(),date:$("c-fecha").value||hoy(),storeId:$("c-tienda").value,pay:$("c-pago").value,items:cart});
+  const st=$("c-tienda").value;
+  S.trips.push({id:uid(),date:$("c-fecha").value||hoy(),storeId:st,pay:$("c-pago").value,items:cart});
+  cart.forEach(i=>{const c=catDe(i.name);if(c)c.p[st]=i.price});
   cart=[];save();renderCarrito();llenarSelects();alert("✅ Compra guardada");ir("inicio");
 }
 function nuevaTienda(){
@@ -297,6 +422,9 @@ function borrarCompra(id){if(confirm("¿Eliminar esta compra?")){S.trips=S.trips
 
 // ---------- PRECIOS ----------
 function renderPrecios(){
+  $("modo-p").innerHTML=[["mios","📈 Mis compras"],["cat","📋 Catálogo de precios"]].map(([k,v])=>`<span class="chip ${k===modoP?"on":""}" onclick="modoP='${k}';renderPrecios()">${v}</span>`).join("");
+  $("p-mios").classList.toggle("hide",modoP!=="mios");$("p-cat").classList.toggle("hide",modoP!=="cat");
+  if(modoP==="cat"){renderCatalogo();return}
   const fs={todos:"Todos",sube:"▲ Subieron",baja:"▼ Bajaron",estable:"= Estables"};
   $("f-tend").innerHTML=Object.entries(fs).map(([k,v])=>`<span class="chip ${k===filtroT?"on":""}" onclick="filtroT='${k}';renderPrecios()">${v}</span>`).join("");
   const q=norm($("buscar").value);
@@ -324,9 +452,12 @@ function cargarHabituales(){
 function calcPresu(){
   const P=productos(),modo=$("b-modo").value,b=parseFloat($("b-monto").value)||0;
   const pr=["","Esencial","Importante","Opcional"];
-  $("plan").innerHTML=S.plan.map((x,k)=>{const p=P[norm(x.name)];return `<div class="item"><div>${x.name}<small>${x.qty} · ${pr[x.prio]} · ${p?cop(modo==="min"?p.min.price:p.last)+" c/u":"sin precio"}</small></div><select style="width:auto;padding:6px" onchange="S.plan[${k}].prio=+this.value;save();calcPresu()">${[1,2,3].map(v=>`<option value="${v}" ${v===x.prio?"selected":""}>${pr[v]}</option>`).join("")}</select><button class="x" onclick="S.plan.splice(${k},1);save();calcPresu()">✕</button></div>`}).join("")||`<p class="muted">Agrega productos o carga tus habituales.</p>`;
+  $("plan").innerHTML=S.plan.map((x,k)=>{const p=P[norm(x.name)];return `<div class="item"><div>${x.name}<small>${x.qty} · ${pr[x.prio]} · ${p?cop(modo==="min"?p.min.price:p.last)+" c/u":catDe(x.name)&&catMin(catDe(x.name))?cop(catMin(catDe(x.name)).v)+" (catálogo)":"sin precio"}</small></div><select style="width:auto;padding:6px" onchange="S.plan[${k}].prio=+this.value;save();calcPresu()">${[1,2,3].map(v=>`<option value="${v}" ${v===x.prio?"selected":""}>${pr[v]}</option>`).join("")}</select><button class="x" onclick="S.plan.splice(${k},1);save();calcPresu()">✕</button></div>`}).join("")||`<p class="muted">Agrega productos o carga tus habituales.</p>`;
   if(!b){$("b-res").innerHTML="Escribe un presupuesto.";return}
-  const lista=S.plan.map(x=>{const p=P[norm(x.name)];const u=p?(modo==="min"?p.min.price:p.last):null;return{...x,u,sub:u!=null?u*x.qty:null,donde:p?(modo==="min"?tienda(p.min.store).name:tienda(p.hist[p.hist.length-1].store).name):""}});
+  const lista=S.plan.map(x=>{const p=P[norm(x.name)],c=catDe(x.name),cm=c?catMin(c):null;let u=null,donde="";
+    if(p){u=modo==="min"?p.min.price:p.last;donde=modo==="min"?tienda(p.min.store).name:tienda(p.hist[p.hist.length-1].store).name}
+    if(cm&&(u==null||(modo==="min"&&cm.v<u))){u=cm.v;donde=tienda(cm.s).name+" (catálogo)"}
+    return{...x,u,sub:u!=null?u*x.qty:null,donde}});
   const con=lista.filter(x=>x.u!=null).sort((a,b)=>a.prio-b.prio||a.sub-b.sub),sin=lista.filter(x=>x.u==null);
   let resto=b;const si=[],no=[];
   con.forEach(x=>{if(x.sub<=resto){resto-=x.sub;si.push(x)}else{const n=Math.floor(resto/x.u);if(n>0&&x.qty>1){resto-=n*x.u;si.push({...x,qty:n,sub:n*x.u,parcial:true});no.push({...x,qty:x.qty-n,sub:(x.qty-n)*x.u})}else no.push(x)}});
@@ -340,7 +471,7 @@ function calcPresu(){
 
 // ---------- AJUSTES / RECORDATORIO ----------
 function renderAjustes(){
-  $("s-freq").value=S.settings.freq;
+  $("s-freq").value=S.settings.freq;$("s-nombre").value=S.settings.nombre||"";
   $("tiendas").innerHTML=S.stores.map(s=>`<div class="item"><div>${s.type==="plaza"?"🥬":"🏬"} ${s.name}<small>${s.type==="plaza"?"Plaza de mercado":"Supermercado"}</small></div><button class="x" onclick="borrarTienda('${s.id}')">✕</button></div>`).join("");
 }
 function borrarTienda(id){if(S.trips.some(t=>t.storeId===id)){alert("Ese lugar tiene compras registradas, no se puede borrar.");return}S.stores=S.stores.filter(s=>s.id!==id);save();llenarSelects();renderAjustes()}
@@ -367,7 +498,7 @@ function ir(v){
   scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.v));
-function init(){$("c-fecha").value=hoy();llenarSelects();renderCarrito();ir("inicio")}
+function init(){saludar();if(!S.settings.nombre)$("m-nombre").classList.remove("hide");$("c-fecha").value=hoy();llenarSelects();renderCarrito();ir("inicio")}
 init();
 </script>
 </body>
