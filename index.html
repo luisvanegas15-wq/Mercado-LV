@@ -78,6 +78,7 @@ nav button.on{color:var(--pri)}
 <!-- INICIO -->
 <section id="v-inicio">
   <div id="aviso"></div>
+  <div id="presu-mes"></div>
   <div class="kpi">
     <div><span>Gastado este mes</span><b id="k-mes">$0</b></div>
     <div><span>Último mercado</span><b id="k-ult">—</b></div>
@@ -120,7 +121,9 @@ nav button.on{color:var(--pri)}
     <div id="p-hint" class="muted" style="margin-top:6px"></div>
     <button class="full" onclick="agregarItem()">Agregar al carrito</button>
   </div>
-  <div class="card hide" id="fac-card"><h2>Productos leídos de la factura</h2><p class="muted">Revisa y corrige antes de pasarlos al carrito.</p><div id="fac-lista"></div><button class="full" onclick="pasarFactura()">Pasar al carrito</button></div>
+  <div class="card hide" id="fac-card"><h2>Productos leídos de la factura</h2><p class="muted">Revisa y corrige antes de pasarlos al carrito.</p><div id="fac-total"></div><div id="fac-lista"></div><button class="full" onclick="pasarFactura()">Pasar al carrito</button>
+  <button class="sec full" id="fac-solo" onclick="soloTotal()">Guardar solo el total como una compra</button>
+  <button class="sec full" onclick="totalComoPresu()">💰 Usar el total como mi presupuesto</button></div>
   <div class="card">
     <h2>Carrito</h2>
     <div id="carrito" class="muted">Vacío</div>
@@ -153,7 +156,7 @@ nav button.on{color:var(--pri)}
 <section id="v-presu" class="hide">
   <div class="card">
     <h2>¿Qué alcanzo a comprar?</h2>
-    <label>Mi presupuesto</label><input type="number" id="b-monto" inputmode="numeric" placeholder="$" oninput="calcPresu()">
+    <label>Mi presupuesto</label><input type="number" id="b-monto" inputmode="numeric" placeholder="$" oninput="S.settings.presu=+this.value||0;save();calcPresu()">
     <label>Calcular con</label>
     <select id="b-modo" onchange="calcPresu()"><option value="ult">Último precio pagado</option><option value="min">Precio más barato (compras + catálogo)</option></select>
     <p class="muted" style="margin-top:8px">Marca la prioridad: primero se cubren los esenciales, luego los importantes y al final los opcionales.</p>
@@ -219,6 +222,7 @@ const hoy=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffse
 const KEY="mercadoLV_v1";
 const CATALOGO=[{"n":"Arroz Diana 500 g","c":"Granos y harinas","u":"und","p":{"s1":1990,"s3":2400,"s4":2150}},{"n":"Arroz blanco 1 kg (granel)","c":"Granos y harinas","u":"kg","p":{"s5":3570}},{"n":"Frijol calima","c":"Granos y harinas","u":"kg","p":{"s5":7787}},{"n":"Lenteja","c":"Granos y harinas","u":"kg","p":{"s5":4053}},{"n":"Harina precocida de maíz","c":"Granos y harinas","u":"kg","p":{"s5":4133}},{"n":"Aceite vegetal 900 ml","c":"Despensa","u":"und","p":{"s1":6750,"s3":6750,"s4":6450}},{"n":"Aceite vegetal 3 L","c":"Despensa","u":"und","p":{"s1":19490,"s3":19950,"s4":20490}},{"n":"Azúcar blanca 1 kg","c":"Despensa","u":"und","p":{"s1":3390,"s4":3230,"s5":3167}},{"n":"Panela","c":"Despensa","u":"kg","p":{"s5":6903}},{"n":"Sal","c":"Despensa","u":"kg","p":{"s5":2747}},{"n":"Huevos tipo A x30","c":"Lácteos y huevos","u":"und","p":{"s1":14490,"s4":17490,"s5":16260}},{"n":"Huevos AA x12","c":"Lácteos y huevos","u":"und","p":{"s1":7990,"s4":9040}},{"n":"Leche entera 900 ml","c":"Lácteos y huevos","u":"und","p":{"s4":3500}},{"n":"Queso campesino","c":"Lácteos y huevos","u":"kg","p":{"s5":22500}},{"n":"Cuajada","c":"Lácteos y huevos","u":"kg","p":{"s5":16500}},{"n":"Tomate chonto","c":"Frutas y verduras","u":"kg","p":{"s5":3650}},{"n":"Cebolla cabezona blanca","c":"Frutas y verduras","u":"kg","p":{"s5":2313}},{"n":"Cebolla larga (junca)","c":"Frutas y verduras","u":"kg","p":{"s5":1142}},{"n":"Papa capira","c":"Frutas y verduras","u":"kg","p":{"s5":2925}},{"n":"Papa criolla","c":"Frutas y verduras","u":"kg","p":{"s5":3450}},{"n":"Plátano hartón verde","c":"Frutas y verduras","u":"kg","p":{"s5":2621}},{"n":"Yuca","c":"Frutas y verduras","u":"kg","p":{"s5":2025}},{"n":"Zanahoria","c":"Frutas y verduras","u":"kg","p":{"s5":1892}},{"n":"Arracacha","c":"Frutas y verduras","u":"kg","p":{"s5":3396}},{"n":"Ahuyama","c":"Frutas y verduras","u":"kg","p":{"s5":3590}},{"n":"Habichuela","c":"Frutas y verduras","u":"kg","p":{"s5":1967}},{"n":"Pimentón","c":"Frutas y verduras","u":"kg","p":{"s5":3769}},{"n":"Cilantro","c":"Frutas y verduras","u":"kg","p":{"s5":3750}},{"n":"Lechuga batavia","c":"Frutas y verduras","u":"kg","p":{"s5":1913}},{"n":"Repollo","c":"Frutas y verduras","u":"kg","p":{"s5":1035}},{"n":"Aguacate papelillo","c":"Frutas y verduras","u":"kg","p":{"s5":12458}},{"n":"Banano","c":"Frutas y verduras","u":"kg","p":{"s5":2033}},{"n":"Limón Tahití","c":"Frutas y verduras","u":"kg","p":{"s5":1975}},{"n":"Mango Tommy","c":"Frutas y verduras","u":"kg","p":{"s5":3858}},{"n":"Mora","c":"Frutas y verduras","u":"kg","p":{"s5":7042}},{"n":"Guayaba","c":"Frutas y verduras","u":"kg","p":{"s5":4046}},{"n":"Lulo","c":"Frutas y verduras","u":"kg","p":{"s5":5163}},{"n":"Maracuyá","c":"Frutas y verduras","u":"kg","p":{"s5":5313}},{"n":"Papaya","c":"Frutas y verduras","u":"kg","p":{"s5":2163}},{"n":"Naranja","c":"Frutas y verduras","u":"kg","p":{"s5":1638}},{"n":"Manzana roja","c":"Frutas y verduras","u":"kg","p":{"s5":9989}},{"n":"Fresa","c":"Frutas y verduras","u":"kg","p":{"s5":8350}},{"n":"Granadilla","c":"Frutas y verduras","u":"kg","p":{"s5":6361}},{"n":"Patilla","c":"Frutas y verduras","u":"kg","p":{"s5":1821}},{"n":"Pechuga de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":15800}},{"n":"Pollo entero","c":"Carnes y pescados","u":"kg","p":{"s6":11350}},{"n":"Pernil de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":8100}},{"n":"Alas de pollo","c":"Carnes y pescados","u":"kg","p":{"s6":8850}},{"n":"Carne de res bola de pierna","c":"Carnes y pescados","u":"kg","p":{"s6":41775}},{"n":"Carne de res falda","c":"Carnes y pescados","u":"kg","p":{"s6":32975}},{"n":"Carne de res sobrebarriga","c":"Carnes y pescados","u":"kg","p":{"s6":35050}},{"n":"Carne de res pecho","c":"Carnes y pescados","u":"kg","p":{"s6":33475}},{"n":"Costilla de res","c":"Carnes y pescados","u":"kg","p":{"s6":19050}},{"n":"Carne de cerdo lomo","c":"Carnes y pescados","u":"kg","p":{"s6":26325}},{"n":"Carne de cerdo pernil","c":"Carnes y pescados","u":"kg","p":{"s6":21050}},{"n":"Costilla de cerdo","c":"Carnes y pescados","u":"kg","p":{"s6":24550}},{"n":"Tocino","c":"Carnes y pescados","u":"kg","p":{"s6":18000}},{"n":"Tilapia roja entera","c":"Carnes y pescados","u":"kg","p":{"s6":16667}},{"n":"Filete de tilapia","c":"Carnes y pescados","u":"kg","p":{"s6":17333}},{"n":"Filete de basa","c":"Carnes y pescados","u":"kg","p":{"s6":13333}}];
 let S={stores:[{id:"s1",name:"D1",type:"super"},{id:"s2",name:"Ara",type:"super"},{id:"s3",name:"Éxito",type:"super"},{id:"s4",name:"Olímpica",type:"super"},{id:"s5",name:"Plaza de mercado",type:"plaza"},{id:"s6",name:"Carnicería",type:"plaza"}],trips:[],plan:[],cat:null,settings:{freq:15,nombre:""}};
+let facTotal=null;
 let cart=[],periodo="mes",filtroT="todos",modoP="mios",filtroC="Todas",facItems=[];
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 if(!S.stores.some(x=>x.id==="s6"))S.stores.push({id:"s6",name:"Carnicería",type:"plaza"});
@@ -302,19 +306,37 @@ async function fotoProducto(e){
 async function fotoFactura(e){
   const f=e.target.files[0];e.target.value="";if(!f)return;
   const t=await leer(f);if(t==null)return;
-  facItems=[];
+  facItems=[];facTotal=totalDe(t);
   t.split("\n").forEach(l=>{
     const m=l.match(/^(.*?\p{L}.*?)\s+\$?\s?(\d{1,3}(?:[.,]\d{3})+|\d{3,7})\s*[A-Z*]?\s*$/u);
     if(!m)return;const nm=m[1].replace(/^[\d\s.x*]+/,"").replace(/\s+/g," ").trim();const pr=aNum(m[2]);
     if(nm.length<3||pr<100||/total|subtotal|iva|cambio|efectivo|tarjeta|vuelto|descuento|base|recib|pago/i.test(nm))return;
     const sug=parecido(nm);facItems.push({on:true,name:sug||nm,price:pr,qty:1,cat:categorizar(sug||nm)});
   });
-  $("ocr-msg").textContent=facItems.length?`✅ Encontré ${facItems.length} productos. Revísalos abajo.`:"No pude separar productos de la factura. Prueba con la foto más derecha y cerca.";
+  $("ocr-msg").textContent=facItems.length||facTotal?`✅ Encontré ${facItems.length} productos${facTotal?" y el total de "+cop(facTotal):""}. Revísalos abajo.`:"No pude leer la factura. Prueba con la foto más derecha, cerca y con buena luz.";
   renderFactura();
 }
+function totalDe(t){
+  let best=null;
+  t.split("\n").forEach(l=>{if(/total/i.test(l)&&!/sub\s*total|items|art[ií]culos|unidades/i.test(l)){const ns=[...l.matchAll(/\d{1,3}(?:[.,]\d{3})+|\d{4,7}/g)].map(m=>aNum(m[0])).filter(n=>n>=1000);if(ns.length){const v=Math.max(...ns);if(!best||v>best)best=v}}});
+  return best;
+}
 function renderFactura(){
-  $("fac-card").classList.toggle("hide",!facItems.length);
+  $("fac-card").classList.toggle("hide",!facItems.length&&!facTotal);
+  const suma=facItems.filter(x=>x.on).reduce((a,x)=>a+x.price,0);
+  $("fac-total").innerHTML=`<div class="kpi"><div><span>Total de la factura</span><input type="number" value="${facTotal||""}" placeholder="$" onchange="facTotal=+this.value||null;renderFactura()" style="margin-top:4px;font-weight:700"></div><div><span>Suma de productos leídos</span><b>${cop(suma)}</b></div></div>`+
+   (facTotal&&facItems.length&&Math.abs(facTotal-suma)>facTotal*0.03?`<div class="alert">La suma no coincide con el total (diferencia ${cop(Math.abs(facTotal-suma))}). Corrige los precios o guarda solo el total.</div>`:"");
   $("fac-lista").innerHTML=facItems.map((x,k)=>`<div class="item"><input type="checkbox" ${x.on?"checked":""} style="width:auto" onchange="facItems[${k}].on=this.checked"><input value="${esc(x.name)}" onchange="facItems[${k}].name=this.value;facItems[${k}].cat=categorizar(this.value)" style="flex:2"><input type="number" value="${x.price}" style="width:95px;flex:none" onchange="facItems[${k}].price=+this.value"></div>`).join("");
+}
+function soloTotal(){
+  if(!facTotal){alert("Escribe el total de la factura.");return}
+  const st=$("c-tienda").value;
+  S.trips.push({id:uid(),date:$("c-fecha").value||hoy(),storeId:st,pay:$("c-pago").value,items:[{name:"Mercado (total de factura)",qty:1,price:facTotal,cat:"Otros"}]});
+  save();facItems=[];facTotal=null;renderFactura();alert("✅ Compra guardada con el total");ir("inicio");
+}
+function totalComoPresu(){
+  if(!facTotal){alert("Escribe el total de la factura.");return}
+  S.settings.presu=facTotal;save();ir("presu");
 }
 function pasarFactura(){facItems.filter(x=>x.on&&x.price>0).forEach(x=>cart.push({name:x.name,qty:1,price:x.price,cat:x.cat}));facItems=[];renderFactura();renderCarrito();$("ocr-msg").textContent="✅ Productos pasados al carrito."}
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -359,6 +381,8 @@ function renderInicio(){
   barras(porT,"g-tienda");barras(porC,"g-cat");barras(porP,"g-pago");
   const mes=S.trips.filter(t=>{const d=new Date(t.date+"T12:00"),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}).reduce((a,t)=>a+tripTotal(t),0);
   $("k-mes").textContent=cop(mes);
+  const pr=+S.settings.presu||0;
+  $("presu-mes").innerHTML=pr?`<div class="card"><h2>💰 Presupuesto de mercado</h2><div class="bar"><div class="l"><span>Gastado este mes ${cop(mes)} de ${cop(pr)}</span><b class="${mes>pr?"no":"ok"}">${mes>pr?"Te pasaste "+cop(mes-pr):"Te quedan "+cop(pr-mes)}</b></div><div class="t"><div class="f" style="width:${Math.min(100,mes/pr*100)}%;background:${mes>pr?"var(--up)":"var(--pri)"}"></div></div></div></div>`:"";
   const P=Object.values(productos());
   $("k-sub").textContent=P.filter(p=>p.tend==="sube").length;
   $("k-baj").textContent=P.filter(p=>p.tend==="baja").length;
@@ -456,6 +480,7 @@ function cargarHabituales(){
   save();calcPresu();
 }
 function calcPresu(){
+  if(!$("b-monto").value&&S.settings.presu)$("b-monto").value=S.settings.presu;
   const P=productos(),modo=$("b-modo").value,b=parseFloat($("b-monto").value)||0;
   const pr=["","Esencial","Importante","Opcional"];
   $("plan").innerHTML=S.plan.map((x,k)=>{const p=P[norm(x.name)];return `<div class="item"><div>${x.name}<small>${x.qty} · ${pr[x.prio]} · ${p?cop(modo==="min"?p.min.price:p.last)+" c/u":catDe(x.name)&&catMin(catDe(x.name))?cop(catMin(catDe(x.name)).v)+" (catálogo)":"sin precio"}</small></div><select style="width:auto;padding:6px" onchange="S.plan[${k}].prio=+this.value;save();calcPresu()">${[1,2,3].map(v=>`<option value="${v}" ${v===x.prio?"selected":""}>${pr[v]}</option>`).join("")}</select><button class="x" onclick="S.plan.splice(${k},1);save();calcPresu()">✕</button></div>`}).join("")||`<p class="muted">Agrega productos o carga tus habituales.</p>`;
